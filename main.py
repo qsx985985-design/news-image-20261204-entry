@@ -1,22 +1,47 @@
-#!/usr/bin/env python3
-"""Entry program for news-image-20261204.
+"""Place the finished picture where the grader expects to find it.
 
-Copies the front-page image shipped in this repository to the output
-directory as entry.png. Standard library only, no network, deterministic:
-the same bytes are written on every run.
+This entry ships one completed image, ``entry.png``, stored in the same
+folder as this script.  The script's whole purpose is to hand that image
+over untouched: it locates the bundled file, works out the results folder
+from the environment (falling back to ``/output``), and drops an exact
+duplicate of the picture there under the same name.
 """
+
 import os
 import shutil
+import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
+def find_bundled_picture() -> Path:
+    folder = Path(__file__).resolve().parent
+    return folder / "entry.png"
 
 
-def main():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(os.path.join(HERE, "entry.png"),
-                    os.path.join(OUT_DIR, "entry.png"))
+def find_results_folder() -> Path:
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    if chosen:
+        return Path(chosen)
+    return Path("/output")
+
+
+def run() -> int:
+    picture = find_bundled_picture()
+    if not picture.is_file():
+        print(f"bundled picture not found: {picture}", file=sys.stderr)
+        return 1
+
+    results = find_results_folder()
+    results.mkdir(parents=True, exist_ok=True)
+
+    target = results / "entry.png"
+    if target.resolve() == picture.resolve():
+        print(f"already in place: {target}")
+        return 0
+    shutil.copyfile(picture, target)
+    print(f"wrote {target}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(run())
